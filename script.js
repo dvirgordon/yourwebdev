@@ -472,4 +472,19 @@ function testThemeToggle() {
 }
 
 // Add test function to window for manual testing
-window.testThemeToggle = testThemeToggle; 
+window.testThemeToggle = testThemeToggle;
+
+// Export functions for unit testing (no-op in the browser)
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+        appState,
+        initNavigation,
+        updateClock,
+        updateThemeIcon,
+        loadThemePreference,
+        showProjectsWindow,
+        showAboutWindow,
+        hideAllModals,
+        testThemeToggle
+    };
+}
