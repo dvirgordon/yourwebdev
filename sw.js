@@ -472,4 +472,26 @@ async function cleanupCache() {
   } catch (error) {
     console.error('Service Worker: Cache cleanup failed:', error);
   }
-} 
+}
+
+// Export functions for unit testing (no-op in the service worker runtime)
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    CACHE_VERSION,
+    STATIC_CACHE,
+    DYNAMIC_CACHE,
+    RUNTIME_CACHE,
+    CORE_FILES,
+    STATIC_ASSETS,
+    cacheStaticAssets,
+    networkFirst,
+    cacheFirst,
+    runtimeCache,
+    doBackgroundSync,
+    updateCache,
+    cacheUrls,
+    deleteCache,
+    getCacheInfo,
+    cleanupCache
+  };
+}

@@ -1,0 +1,38 @@
+{
+  "name": "deskdev-portfolio",
+  "version": "1.0.0",
+  "description": "DeskDev - Dvir Gordon's Portfolio (desktop-OS style website)",
+  "private": true,
+  "scripts": {
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "script.js",
+      "sw.js"
+    ],
+    "coverageDirectory": "coverage",
+    "projects": [
+      {
+        "displayName": "dom",
+        "testEnvironment": "jsdom",
+        "testMatch": [
+          "<rootDir>/tests/script.test.js"
+        ]
+      },
+      {
+        "displayName": "sw",
+        "testEnvironment": "node",
+        "testMatch": [
+          "<rootDir>/tests/sw.test.js"
+        ]
+      }
+    ]
+  }
+}
