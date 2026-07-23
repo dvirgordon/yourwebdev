@@ -431,14 +431,20 @@
                 if (deferredPrompt) {
                     if (confirm('Install DevDesk as a PWA for a better experience?')) {
                         deferredPrompt.prompt();
-                        deferredPrompt.userChoice.then((choiceResult) => {
-                            if (choiceResult.outcome === 'accepted') {
-                                console.log('User accepted the install prompt');
-                            } else {
-                                console.log('User dismissed the install prompt');
-                            }
-                            deferredPrompt = null;
-                        });
+                        deferredPrompt.userChoice
+                            .then((choiceResult) => {
+                                if (choiceResult.outcome === 'accepted') {
+                                    console.log('User accepted the install prompt');
+                                } else {
+                                    console.log('User dismissed the install prompt');
+                                }
+                            })
+                            .catch((error) => {
+                                console.error('PWA install prompt failed:', error);
+                            })
+                            .finally(() => {
+                                deferredPrompt = null;
+                            });
                     }
                 }
             }, 3000);

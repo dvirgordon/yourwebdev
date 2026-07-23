@@ -58,6 +58,9 @@ function preventDragBehavior() {
 
 // Clock Update
 function updateClock() {
+    if (!timeElement) {
+        return;
+    }
     const now = new Date();
     const timeString = now.toLocaleTimeString('en-US', {
         hour12: false,
@@ -69,6 +72,11 @@ function updateClock() {
 
 // Enhanced WhatsApp Button with Floating Logic
 function initWhatsAppButton() {
+    if (!whatsappButton) {
+        console.warn('WhatsApp button element not found; skipping initialization');
+        return;
+    }
+
     let isVisible = true;
     let lastScrollTop = 0;
     
@@ -200,6 +208,9 @@ function initThemeToggle() {
 }
 
 function updateThemeIcon(theme) {
+    if (!themeIcon) {
+        return;
+    }
     if (theme === 'dark') {
         themeIcon.className = 'fas fa-sun';
         themeIcon.style.color = '#ffd700';
@@ -368,6 +379,11 @@ function addParticleEffects() {
     document.body.appendChild(canvas);
 
     const ctx = canvas.getContext('2d');
+    if (!ctx) {
+        console.warn('Canvas 2D context unavailable; skipping particle effects');
+        canvas.remove();
+        return;
+    }
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
 
