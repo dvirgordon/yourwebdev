@@ -33,37 +33,8 @@
 <body>
     <!-- Desktop OS Interface -->
     <div class="desktop">
-        <!-- Top Navigation Bar -->
-        <nav class="navbar">
-            <div class="nav-brand">
-                <i class="fas fa-user-circle"></i>
-                <span>DeskDev</span>
-            </div>
-            <div class="nav-links">
-                <a href="index.html" class="nav-link">
-                    <i class="fas fa-home"></i>
-                    <span>Home</span>
-                </a>
-                <a href="projects.html" class="nav-link active">
-                    <i class="fas fa-folder"></i>
-                    <span>Projects</span>
-                </a>
-                <a href="about.html" class="nav-link">
-                    <i class="fas fa-info-circle"></i>
-                    <span>About</span>
-                </a>
-                <a href="pricing.html" class="nav-link">
-                    <i class="fas fa-dollar-sign"></i>
-                    <span>Pricing</span>
-                </a>
-            </div>
-            <div class="nav-controls">
-                <div class="time" id="time"></div>
-                <div class="theme-toggle" id="themeToggle">
-                    <i class="fas fa-moon"></i>
-                </div>
-            </div>
-        </nav>
+        <!-- Top Navigation Bar (injected by components.js) -->
+        <div id="navbar-root"></div>
 
         <!-- Main Content Area -->
         <main class="main-content">
@@ -135,27 +106,11 @@
             </div>
         </main>
 
-        <!-- Floating WhatsApp Button -->
-        <div class="whatsapp-button" id="whatsappButton">
-            <i class="fab fa-whatsapp"></i>
-        </div>
+        <!-- Floating WhatsApp Button (injected by components.js) -->
+        <div id="whatsapp-root"></div>
     </div>
 
+    <script src="components.js"></script>
     <script src="script.js"></script>
-    
-    <!-- Service Worker Registration -->
-    <script>
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .then((registration) => {
-                        console.log('Service Worker registered successfully:', registration.scope);
-                    })
-                    .catch((error) => {
-                        console.error('Service Worker registration failed:', error);
-                    });
-            });
-        }
-    </script>
 </body>
 </html> 

@@ -48,37 +48,8 @@
 <body>
     <!-- Desktop OS Interface -->
     <div class="desktop">
-        <!-- Top Navigation Bar -->
-        <nav class="navbar">
-            <div class="nav-brand">
-                <i class="fas fa-user-circle"></i>
-                <span>DeskDev</span>
-            </div>
-            <div class="nav-links">
-                <a href="index.html" class="nav-link active">
-                    <i class="fas fa-home"></i>
-                    <span>Home</span>
-                </a>
-                <a href="projects.html" class="nav-link">
-                    <i class="fas fa-folder"></i>
-                    <span>Projects</span>
-                </a>
-                <a href="about.html" class="nav-link">
-                    <i class="fas fa-info-circle"></i>
-                    <span>About</span>
-                </a>
-                <a href="pricing.html" class="nav-link">
-                    <i class="fas fa-dollar-sign"></i>
-                    <span>Pricing</span>
-                </a>
-            </div>
-            <div class="nav-controls">
-                <div class="time" id="time"></div>
-                <div class="theme-toggle" id="themeToggle">
-                    <i class="fas fa-moon"></i>
-                </div>
-            </div>
-        </nav>
+        <!-- Top Navigation Bar (injected by components.js) -->
+        <div id="navbar-root"></div>
 
         <!-- Main Content Area -->
         <main class="main-content">
@@ -383,71 +354,11 @@
             </div>
         </main>
 
-        <!-- Floating WhatsApp Button -->
-        <div class="whatsapp-button" id="whatsappButton">
-            <i class="fab fa-whatsapp"></i>
-        </div>
+        <!-- Floating WhatsApp Button (injected by components.js) -->
+        <div id="whatsapp-root"></div>
     </div>
 
+    <script src="components.js"></script>
     <script src="script.js"></script>
-    
-    <!-- Service Worker Registration -->
-    <script>
-        // Register Service Worker
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .then((registration) => {
-                        console.log('Service Worker registered successfully:', registration.scope);
-                        
-                        // Check for updates
-                        registration.addEventListener('updatefound', () => {
-                            const newWorker = registration.installing;
-                            newWorker.addEventListener('statechange', () => {
-                                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                    // New version available
-                                    if (confirm('A new version of DevDesk is available! Would you like to update?')) {
-                                        newWorker.postMessage({ type: 'SKIP_WAITING' });
-                                        window.location.reload();
-                                    }
-                                }
-                            });
-                        });
-                    })
-                    .catch((error) => {
-                        console.error('Service Worker registration failed:', error);
-                    });
-            });
-        }
-
-        // PWA Install Prompt
-        let deferredPrompt;
-        window.addEventListener('beforeinstallprompt', (e) => {
-            e.preventDefault();
-            deferredPrompt = e;
-            
-            // Show install button or notification
-            setTimeout(() => {
-                if (deferredPrompt) {
-                    if (confirm('Install DevDesk as a PWA for a better experience?')) {
-                        deferredPrompt.prompt();
-                        deferredPrompt.userChoice.then((choiceResult) => {
-                            if (choiceResult.outcome === 'accepted') {
-                                console.log('User accepted the install prompt');
-                            } else {
-                                console.log('User dismissed the install prompt');
-                            }
-                            deferredPrompt = null;
-                        });
-                    }
-                }
-            }, 3000);
-        });
-
-        // App installed event
-        window.addEventListener('appinstalled', (evt) => {
-            console.log('DevDesk was installed as a PWA');
-        });
-    </script>
 </body>
 </html> 
