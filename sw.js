@@ -4,18 +4,27 @@ const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 
-// Core files to cache immediately on install
-const CORE_FILES = [
+// Essential app-shell files. Caching these must succeed for the offline
+// experience to work, so a failure here should fail the install.
+const ESSENTIAL_FILES = [
   '/',
   '/index.html',
   '/styles.css',
   '/script.js',
   '/manifest.json',
-  '/offline.html',
+  '/offline.html'
+];
+
+// Third-party assets are best-effort: a CDN being unreachable at install time
+// should not block the service worker from installing.
+const EXTERNAL_FILES = [
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-solid-900.woff2',
   'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/webfonts/fa-brands-400.woff2'
 ];
+
+// Core files to cache immediately on install
+const CORE_FILES = [...ESSENTIAL_FILES, ...EXTERNAL_FILES];
 
 // Files to cache on first visit
 const STATIC_ASSETS = [
@@ -36,20 +45,31 @@ self.addEventListener('install', (event) => {
   console.log('Service Worker: Installing...', CACHE_VERSION);
   
   event.waitUntil(
-    caches.open(STATIC_CACHE)
-      .then((cache) => {
-        console.log('Service Worker: Caching core files');
-        return cache.addAll(CORE_FILES);
-      })
-      .then(() => {
-        console.log('Service Worker: Core files cached successfully');
-        return self.skipWaiting();
-      })
-      .catch((error) => {
-        console.error('Service Worker: Error caching core files:', error);
-        // Continue installation even if some files fail to cache
-        return Promise.resolve();
-      })
+    (async () => {
+      const cache = await caches.open(STATIC_CACHE);
+
+      // Essential files are cached atomically; if any fail the whole install
+      // fails so the browser retries instead of leaving a broken app shell.
+      console.log('Service Worker: Caching essential app-shell files');
+      await cache.addAll(ESSENTIAL_FILES);
+
+      // External assets are cached best-effort and logged individually.
+      const results = await Promise.allSettled(
+        EXTERNAL_FILES.map((file) => cache.add(file))
+      );
+      results.forEach((result, index) => {
+        if (result.status === 'rejected') {
+          console.warn(
+            'Service Worker: Failed to cache external asset:',
+            EXTERNAL_FILES[index],
+            result.reason
+          );
+        }
+      });
+
+      console.log('Service Worker: Core files cached successfully');
+      await self.skipWaiting();
+    })()
   );
 });
 
@@ -129,6 +149,29 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+// Store a response in the cache without letting a caching failure bubble up
+// as an unhandled rejection or break the response being returned to the page.
+async function putInCache(cacheName, request, response) {
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(request, response);
+    console.log('Service Worker: Cached response:', request.url);
+  } catch (error) {
+    console.warn('Service Worker: Failed to cache response:', request.url, error);
+  }
+}
+
+// Build a plain-text offline response
+function offlineResponse(message = 'Offline content not available') {
+  return new Response(message, {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: new Headers({
+      'Content-Type': 'text/plain'
+    })
+  });
+}
+
 // Network first strategy
 async function networkFirst(request, cacheName) {
   try {
@@ -136,10 +179,8 @@ async function networkFirst(request, cacheName) {
     const networkResponse = await fetch(request);
     
     if (networkResponse.ok) {
-      // Cache the successful response
-      const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
-      console.log('Service Worker: Network response cached:', request.url);
+      // Cache the successful response (awaited so failures are handled)
+      await putInCache(cacheName, request, networkResponse.clone());
     }
     
     return networkResponse;
@@ -157,17 +198,17 @@ async function networkFirst(request, cacheName) {
     // Return offline page for HTML requests
     if (request.destination === 'document' || request.destination === '') {
       console.log('Service Worker: Serving offline page');
-      return caches.match('/offline.html');
+      const offlinePage = await caches.match('/offline.html');
+      if (offlinePage) {
+        return offlinePage;
+      }
+      // offline.html itself isn't cached; return a readable fallback instead
+      // of undefined, which would make respondWith() throw.
+      return offlineResponse('You are offline and no cached page is available.');
     }
     
     // Return a custom offline response for other requests
-    return new Response('Offline content not available', {
-      status: 503,
-      statusText: 'Service Unavailable',
-      headers: new Headers({
-        'Content-Type': 'text/plain'
-      })
-    });
+    return offlineResponse();
   }
 }
 
@@ -186,10 +227,8 @@ async function cacheFirst(request, cacheName) {
     const networkResponse = await fetch(request);
     
     if (networkResponse.ok) {
-      // Cache the successful response
-      const cache = await caches.open(cacheName);
-      cache.put(request, networkResponse.clone());
-      console.log('Service Worker: Network response cached (cache first):', request.url);
+      // Cache the successful response (awaited so failures are handled)
+      await putInCache(cacheName, request, networkResponse.clone());
     }
     
     return networkResponse;
@@ -197,20 +236,13 @@ async function cacheFirst(request, cacheName) {
     console.log('Service Worker: Cache and network failed:', request.url, error);
     
     // Return a custom offline response
-    return new Response('Offline content not available', {
-      status: 503,
-      statusText: 'Service Unavailable',
-      headers: new Headers({
-        'Content-Type': 'text/plain'
-      })
-    });
+    return offlineResponse();
   }
 }
 
 // Runtime caching for dynamic content
 async function runtimeCache(request) {
-  const cache = await caches.open(RUNTIME_CACHE);
-  const cachedResponse = await cache.match(request);
+  const cachedResponse = await caches.match(request);
   
   if (cachedResponse) {
     return cachedResponse;
@@ -219,14 +251,12 @@ async function runtimeCache(request) {
   try {
     const networkResponse = await fetch(request);
     if (networkResponse.ok) {
-      cache.put(request, networkResponse.clone());
+      await putInCache(RUNTIME_CACHE, request, networkResponse.clone());
     }
     return networkResponse;
   } catch (error) {
-    return new Response('Runtime content not available', {
-      status: 503,
-      statusText: 'Service Unavailable'
-    });
+    console.log('Service Worker: Runtime fetch failed:', request.url, error);
+    return offlineResponse('Runtime content not available');
   }
 }
 

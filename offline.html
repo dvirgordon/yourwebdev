@@ -179,7 +179,9 @@
         // Add some interactive effects
         document.addEventListener('DOMContentLoaded', () => {
             const container = document.querySelector('.offline-container');
-            container.style.animation = 'fadeInUp 0.8s ease forwards';
+            if (container) {
+                container.style.animation = 'fadeInUp 0.8s ease forwards';
+            }
         });
     </script>
 </body>
