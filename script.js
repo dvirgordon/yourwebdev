@@ -112,10 +112,8 @@ function initWhatsAppButton() {
             whatsappButton.style.transform = 'scale(1)';
         }, 150);
         
-        const phoneNumber = '972585115974'; // Dvir's phone number
         const message = 'Hi Dvir! I saw your DeskDev portfolio and would like to discuss a project.';
-        const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
-        window.open(whatsappUrl, '_blank');
+        window.open(buildWhatsAppUrl(message), '_blank');
     });
     
     // Hover effects
